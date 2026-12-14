@@ -30,3 +30,19 @@ jobs:
             echo "Script errors found"; exit 1
           fi
           grep -q "SMOKE TEST DONE" smoke.log || { echo "Smoke test did not finish"; exit 1; }
+      - name: Launcher smoke test
+        run: |
+          cd launcher
+          timeout 300 godot --headless --editor --quit >/dev/null 2>&1 || true
+          timeout 120 godot --headless --path . -- --smoke 2>&1 | tee ../launcher.log || true
+          cd ..
+          if grep -nE "SCRIPT ERROR|Parse Error|Invalid call|Invalid access|Invalid get|Invalid set" launcher.log; then exit 1; fi
+          grep -q "LAUNCHER SMOKE DONE" launcher.log
+      - name: Installer builds
+        run: |
+          sudo apt-get install -y -qq nsis >/dev/null
+          mkdir -p "/tmp/payload/game"
+          echo x > /tmp/payload/WobblyLauncher.exe; echo '{}' > /tmp/payload/launcher.json
+          echo x > /tmp/payload/game/WobblyHours.exe; echo "9.9" > /tmp/payload/game/version.txt
+          makensis -V2 -DVER=9.9 -DPAYLOAD=/tmp/payload -DOUT=/tmp/TestSetup.exe installer/wobbly.nsi
+          ls -la /tmp/TestSetup.exe

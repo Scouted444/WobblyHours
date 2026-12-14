@@ -8,11 +8,12 @@ config_version=5
 config/name="Wobbly Hours Launcher"
 run/main_scene="res://launcher.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
+config/icon="res://icon.png"
 
 [display]
 
-window/size/viewport_width=760
-window/size/viewport_height=520
+window/size/viewport_width=980
+window/size/viewport_height=600
 window/size/resizable=false
 
 [rendering]

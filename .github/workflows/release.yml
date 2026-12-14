@@ -91,14 +91,25 @@ jobs:
           cp -r export/* "$PKG/game/"
           printf '{\n\t"url": "%s/latest.json"\n}\n' "$BASE" > "$PKG/launcher.json"
           zip -qr release/WobblyHours_with_launcher.zip "$PKG"
+          cp launcher/export/WobblyLauncher.exe release/
+          # the installer (NSIS): launcher + game, Start menu / desktop shortcuts, uninstaller
+          sudo apt-get install -y -qq nsis >/dev/null
+          makensis -V2 -DVER="$V" -DPAYLOAD="$GITHUB_WORKSPACE/$PKG" -DOUT="$GITHUB_WORKSPACE/release/WobblyHoursSetup.exe" installer/wobbly.nsi
+          LV=$(grep -oP 'const LAUNCHER_VERSION := "\K[^"]+' launcher/launcher.gd)
+          SHA=$(sha256sum release/WobblyHours_windows.zip | cut -d' ' -f1)
+          SIZE=$(stat -c%s release/WobblyHours_windows.zip)
           git archive --format=zip --prefix=wobbly_hours/ -o release/wobbly_hours_project.zip HEAD
           NOTES=$(git log -1 --pretty=%s)
-          python3 - "$V" "$NOTES" "$BASE" <<'PY'
+          python3 - "$V" "$NOTES" "$BASE" "$LV" "$SHA" "$SIZE" <<'PY'
           import json, sys
-          v, notes, base = sys.argv[1:4]
+          v, notes, base, lv, sha, size = sys.argv[1:7]
           json.dump({"version": v, "notes": notes,
                      "windows": base + "/WobblyHours_windows.zip",
-                     "project": base + "/wobbly_hours_project.zip"},
+                     "sha256": sha, "size": int(size),
+                     "project": base + "/wobbly_hours_project.zip",
+                     "setup": base + "/WobblyHoursSetup.exe",
+                     "launcher": base + "/WobblyLauncher.exe",
+                     "launcher_version": lv},
                     open("release/latest.json", "w"), indent=2)
           PY
           ls -la release
